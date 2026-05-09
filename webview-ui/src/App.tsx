@@ -8,6 +8,7 @@ import { EditActionBar } from './components/EditActionBar.js';
 import { MigrationNotice } from './components/MigrationNotice.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { Tooltip } from './components/Tooltip.js';
+import { TradingCabinetModal } from './components/TradingCabinetModal.js';
 import { Modal } from './components/ui/Modal.js';
 import { VersionIndicator } from './components/VersionIndicator.js';
 import { ZoomControls } from './components/ZoomControls.js';
@@ -80,6 +81,9 @@ function App() {
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isHooksInfoOpen, setIsHooksInfoOpen] = useState(false);
+  const [isTradingCabinetOpen, setIsTradingCabinetOpen] = useState(false);
+  const [tradingCabinetContent, setTradingCabinetContent] = useState<string | null>(null);
+  const [tradingCabinetLastUpdated, setTradingCabinetLastUpdated] = useState<string | null>(null);
   const [hooksTooltipDismissed, setHooksTooltipDismissed] = useState(false);
   const [isDebugMode, setIsDebugMode] = useState(false);
   const [alwaysShowOverlay, setAlwaysShowOverlay] = useState(false);
@@ -99,6 +103,22 @@ function App() {
   useEffect(() => {
     setAlwaysShowOverlay(alwaysShowLabels);
   }, [alwaysShowLabels]);
+
+  useEffect(() => {
+    const handler = (e: MessageEvent) => {
+      if (e.data?.type === 'tradingCabinetData') {
+        setTradingCabinetContent((e.data.content as string | null) ?? null);
+        setTradingCabinetLastUpdated((e.data.lastUpdated as string | null) ?? null);
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, []);
+
+  const handleOpenTradingCabinet = useCallback(() => {
+    vscode.postMessage({ type: 'openTradingCabinet' });
+    setIsTradingCabinetOpen(true);
+  }, []);
 
   const handleToggleDebugMode = useCallback(() => setIsDebugMode((prev) => !prev), []);
   const handleToggleAlwaysShowOverlay = useCallback(() => {
@@ -173,6 +193,7 @@ function App() {
       <OfficeCanvas
         officeState={officeState}
         onClick={handleClick}
+        onFileCabinetClick={handleOpenTradingCabinet}
         isEditMode={editor.isEditMode}
         editorState={editorState}
         onEditorTileAction={editor.handleEditorTileAction}
@@ -326,6 +347,7 @@ function App() {
         isSettingsOpen={isSettingsOpen}
         onToggleSettings={() => setIsSettingsOpen((v) => !v)}
         workspaceFolders={workspaceFolders}
+        onOpenPlan={handleOpenTradingCabinet}
       />
 
       <VersionIndicator
@@ -339,6 +361,14 @@ function App() {
         isOpen={isChangelogOpen}
         onClose={() => setIsChangelogOpen(false)}
         currentVersion={extensionVersion}
+      />
+
+      <TradingCabinetModal
+        isOpen={isTradingCabinetOpen}
+        onClose={() => setIsTradingCabinetOpen(false)}
+        content={tradingCabinetContent}
+        lastUpdated={tradingCabinetLastUpdated}
+        onRefresh={handleOpenTradingCabinet}
       />
 
       <SettingsModal

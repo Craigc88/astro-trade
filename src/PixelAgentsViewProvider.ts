@@ -352,6 +352,7 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
           this.persistAgents,
           message.folderPath as string | undefined,
           message.bypassPermissions as boolean | undefined,
+          message.initialPrompt as string | undefined,
         );
         // Register newly created agent(s) with hook handler
         for (const [id, agent] of this.agents) {
@@ -768,6 +769,52 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
           type: 'externalAssetDirectoriesUpdated',
           dirs: cfg.externalAssetDirectories,
         });
+      } else if (message.type === 'openTradingCabinet') {
+        const planPath = path.join(os.homedir(), 'daily-trading-plan', 'trading-plan.md');
+        let content: string | null = null;
+        let lastUpdated: string | null = null;
+        try {
+          const stat = fs.statSync(planPath);
+          content = fs.readFileSync(planPath, 'utf-8');
+          lastUpdated = stat.mtime.toLocaleString('en-US', {
+            timeZone: 'America/New_York',
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          });
+        } catch {
+          // file doesn't exist yet
+        }
+        this.webview?.postMessage({ type: 'tradingCabinetData', content, lastUpdated });
+      } else if (message.type === 'downloadTradingPlan') {
+        const planPath = path.join(os.homedir(), 'daily-trading-plan', 'trading-plan.md');
+        const uri = await vscode.window.showSaveDialog({
+          defaultUri: vscode.Uri.file(path.join(os.homedir(), 'Desktop', 'trading-plan.md')),
+          filters: { Markdown: ['md'], Text: ['txt'] },
+        });
+        if (uri) {
+          try {
+            const content = fs.readFileSync(planPath, 'utf-8');
+            fs.writeFileSync(uri.fsPath, content, 'utf-8');
+          } catch {
+            vscode.window.showErrorMessage('Pixel Agents: Could not read trading plan file.');
+          }
+        }
+      } else if (message.type === 'uploadTradingContext') {
+        const uris = await vscode.window.showOpenDialog({
+          canSelectMany: false,
+          filters: { 'Text Files': ['md', 'txt', 'csv', 'json'] },
+          title: 'Upload context for The Planner',
+        });
+        if (uris && uris.length > 0) {
+          try {
+            const content = fs.readFileSync(uris[0].fsPath, 'utf-8');
+            const contextPath = path.join(os.homedir(), 'daily-trading-plan', 'context.md');
+            fs.writeFileSync(contextPath, content, 'utf-8');
+            vscode.window.showInformationMessage('Context saved — The Planner will pick it up on the next cycle.');
+          } catch {
+            vscode.window.showErrorMessage('Pixel Agents: Could not read the selected file.');
+          }
+        }
       } else if (message.type === 'importLayout') {
         const uris = await vscode.window.showOpenDialog({
           filters: { 'JSON Files': ['json'] },

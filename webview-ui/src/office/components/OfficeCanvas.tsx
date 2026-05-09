@@ -27,6 +27,7 @@ import { EditTool, TILE_SIZE } from '../types.js';
 interface OfficeCanvasProps {
   officeState: OfficeState;
   onClick: (agentId: number) => void;
+  onFileCabinetClick?: () => void;
   isEditMode: boolean;
   editorState: EditorState;
   onEditorTileAction: (col: number, row: number) => void;
@@ -44,6 +45,7 @@ interface OfficeCanvasProps {
 export function OfficeCanvas({
   officeState,
   onClick,
+  onFileCabinetClick,
   isEditMode,
   editorState,
   onEditorTileAction,
@@ -688,6 +690,29 @@ export function OfficeCanvas({
         return;
       }
 
+      // Check for file-cabinet click (bookshelf furniture types)
+      if (onFileCabinetClick) {
+        const fTile = screenToTile(e.clientX, e.clientY);
+        if (fTile) {
+          for (const item of officeState.layout.furniture) {
+            if (item.type !== 'BOOKSHELF' && item.type !== 'DOUBLE_BOOKSHELF') continue;
+            const entry = getCatalogEntry(item.type);
+            if (!entry) continue;
+            if (
+              fTile.col >= item.col &&
+              fTile.col < item.col + entry.footprintW &&
+              fTile.row >= item.row &&
+              fTile.row < item.row + entry.footprintH
+            ) {
+              officeState.selectedAgentId = null;
+              officeState.cameraFollowId = null;
+              onFileCabinetClick();
+              return;
+            }
+          }
+        }
+      }
+
       // No agent hit — check seat click while agent is selected
       if (officeState.selectedAgentId !== null) {
         const selectedCh = officeState.characters.get(officeState.selectedAgentId);
@@ -728,7 +753,7 @@ export function OfficeCanvas({
         officeState.cameraFollowId = null;
       }
     },
-    [officeState, onClick, screenToWorld, screenToTile, isEditMode],
+    [officeState, onClick, onFileCabinetClick, screenToWorld, screenToTile, isEditMode],
   );
 
   const handleMouseLeave = useCallback(() => {

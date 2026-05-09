@@ -1,0 +1,123 @@
+{
+	"folders": [
+		{
+			"name": "pixel-agents",
+			"path": "pixel-agents"
+		},
+		{
+			"name": "astro-futures",
+			"path": "astro-futures"
+		},
+		{
+			"name": "futures-agent",
+			"path": "futures-agent"
+		},
+		{
+			"name": "daily-trading-plan",
+			"path": "daily-trading-plan"
+		}
+	],
+	"settings": {
+		"files.exclude": {
+			"out": false,
+			"dist": false
+		},
+		"search.exclude": {
+			"out": true,
+			"dist": true
+		},
+		"editor.defaultFormatter": "esbenp.prettier-vscode",
+		"editor.formatOnSave": true,
+		"[json]": {
+			"editor.formatOnSave": false
+		},
+		"[markdown]": {
+			"editor.formatOnSave": false
+		},
+		"[python]": {
+			"editor.defaultFormatter": null,
+			"editor.formatOnSave": false
+		},
+		"python.defaultInterpreterPath": "${workspaceFolder:astro-futures}/.venv/bin/python",
+		"liveServer.settings.port": 5501
+	},
+	"extensions": {
+		"recommendations": [
+			"dbaeumer.vscode-eslint",
+			"esbenp.prettier-vscode",
+			"editorconfig.editorconfig",
+			"ms-python.python"
+		]
+	},
+	"tasks": {
+		"version": "2.0.0",
+		"tasks": [
+			{
+				"label": "Astro-Futures: Run Report",
+				"type": "shell",
+				"command": "${workspaceFolder:astro-futures}/.venv/bin/python ${workspaceFolder:astro-futures}/astro_booy.py",
+				"group": "build",
+				"presentation": {
+					"reveal": "always",
+					"panel": "dedicated",
+					"clear": true
+				},
+				"problemMatcher": []
+			},
+			{
+				"label": "Astro-Futures: Watch (refresh hourly)",
+				"type": "shell",
+				"command": "${workspaceFolder:astro-futures}/.venv/bin/python ${workspaceFolder:astro-futures}/astro_booy.py --watch",
+				"isBackground": true,
+				"group": "build",
+				"presentation": {
+					"reveal": "always",
+					"panel": "dedicated",
+					"clear": true
+				},
+				"problemMatcher": []
+			},
+			{
+				"label": "Astro-Futures: Install deps",
+				"type": "shell",
+				"command": "python3 -m venv .venv && .venv/bin/pip install -r requirements.txt",
+				"options": {
+					"cwd": "${workspaceFolder:astro-futures}"
+				},
+				"group": "build",
+				"presentation": {
+					"reveal": "always",
+					"panel": "dedicated",
+					"clear": true
+				},
+				"problemMatcher": []
+			}
+		]
+	},
+	"launch": {
+		"version": "0.2.0",
+		"configurations": [
+			{
+				"name": "Run Extension",
+				"type": "extensionHost",
+				"request": "launch",
+				"args": [
+					"--extensionDevelopmentPath=${workspaceFolder:pixel-agents}"
+				],
+				"outFiles": [
+					"${workspaceFolder:pixel-agents}/dist/**/*.js"
+				],
+				"envFile": "${workspaceFolder:pixel-agents}/.env",
+				"preLaunchTask": "${defaultBuildTask}"
+			},
+			{
+				"name": "Astro-Futures: Debug",
+				"type": "debugpy",
+				"request": "launch",
+				"program": "${workspaceFolder:astro-futures}/astro_booy.py",
+				"python": "${workspaceFolder:astro-futures}/.venv/bin/python",
+				"console": "integratedTerminal"
+			}
+		]
+	}
+}

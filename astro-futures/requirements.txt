@@ -1,0 +1,5 @@
+ephem>=4.1
+yfinance>=0.2
+pandas>=2.0
+numpy>=1.24
+rich>=13.0

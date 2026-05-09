@@ -12,6 +12,7 @@ interface BottomToolbarProps {
   isSettingsOpen: boolean;
   onToggleSettings: () => void;
   workspaceFolders: WorkspaceFolder[];
+  onOpenPlan?: () => void;
 }
 
 export function BottomToolbar({
@@ -21,6 +22,7 @@ export function BottomToolbar({
   isSettingsOpen,
   onToggleSettings,
   workspaceFolders,
+  onOpenPlan,
 }: BottomToolbarProps) {
   const [isFolderPickerOpen, setIsFolderPickerOpen] = useState(false);
   const [isBypassMenuOpen, setIsBypassMenuOpen] = useState(false);
@@ -40,6 +42,19 @@ export function BottomToolbar({
   }, [isFolderPickerOpen, isBypassMenuOpen]);
 
   const hasMultipleFolders = workspaceFolders.length > 1;
+  const astroFolder = workspaceFolders.find((f) => f.name === 'astro-futures');
+  const tickerFolder = workspaceFolders.find((f) => f.name === 'futures-agent');
+  const plannerFolder = workspaceFolders.find((f) => f.name === 'daily-trading-plan');
+  const hasTeam = !!(astroFolder || tickerFolder || plannerFolder);
+
+  const handleTeamClick = () => {
+    if (astroFolder)
+      vscode.postMessage({ type: 'openClaude', folderPath: astroFolder.path, initialPrompt: 'start' });
+    if (tickerFolder)
+      vscode.postMessage({ type: 'openClaude', folderPath: tickerFolder.path, initialPrompt: 'start' });
+    if (plannerFolder)
+      vscode.postMessage({ type: 'openClaude', folderPath: plannerFolder.path, initialPrompt: 'start' });
+  };
 
   const handleAgentClick = () => {
     setIsBypassMenuOpen(false);
@@ -81,7 +96,7 @@ export function BottomToolbar({
   };
 
   return (
-    <div className="absolute bottom-10 left-10 z-20 flex items-center gap-4 pixel-panel p-4">
+    <div className="absolute bottom-10 left-10 z-20 flex items-center gap-4">
       <div
         ref={folderPickerRef}
         className="relative"
@@ -116,6 +131,14 @@ export function BottomToolbar({
           ))}
         </Dropdown>
       </div>
+      <Button variant="default" onClick={handleTeamClick} title="Launch Astro Boy, Ticker, and The Planner">
+        ★ Team
+      </Button>
+      {onOpenPlan && (
+        <Button variant="default" onClick={onOpenPlan} title="Open trading plan file cabinet">
+          📁 Plan
+        </Button>
+      )}
       <Button
         variant={isEditMode ? 'active' : 'default'}
         onClick={onToggleEditMode}

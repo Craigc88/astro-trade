@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 
 import { JSONL_POLL_INTERVAL_MS } from '../server/src/constants.js';
 import {
+  INITIAL_PROMPT_DELAY_MS,
   TERMINAL_NAME_PREFIX,
   WORKSPACE_KEY_AGENT_SEATS,
   WORKSPACE_KEY_AGENTS,
@@ -76,6 +77,7 @@ export async function launchNewTerminal(
   persistAgents: () => void,
   folderPath?: string,
   bypassPermissions?: boolean,
+  initialPrompt?: string,
 ): Promise<void> {
   const folders = vscode.workspace.workspaceFolders;
   // Use home directory as fallback cwd when no workspace is open (common on Linux/macOS).
@@ -95,6 +97,16 @@ export async function launchNewTerminal(
     ? `claude --session-id ${sessionId} --dangerously-skip-permissions`
     : `claude --session-id ${sessionId}`;
   terminal.sendText(claudeCmd);
+
+  if (initialPrompt) {
+    setTimeout(() => {
+      try {
+        terminal.sendText(initialPrompt, true);
+      } catch {
+        // Terminal may have been closed before the prompt delay elapsed
+      }
+    }, INITIAL_PROMPT_DELAY_MS);
+  }
 
   const projectDir = getProjectDirPath(cwd);
 
